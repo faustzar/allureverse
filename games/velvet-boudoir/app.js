@@ -8,6 +8,7 @@ import {
   createGame,
   countMuses,
   getHandLimit,
+  hasShield,
   revealTurn,
   performDrawPhase,
   skipActionAndDraw,
@@ -353,11 +354,19 @@ function openInspector(card, canPlay) {
     .filter(({ idx }) => idx !== state.currentPlayerIndex);
 
   const needsTargetPlayer = card.effect?.needsTargetPlayer || card.effect?.needsTargetMuse;
+  const isBanish = card.effect?.kind === 'banish_muse';
+
+  btnInspectPlay.disabled = false;
+  btnInspectPlay.style.opacity = '1';
 
   if (canPlay && card.type !== 'denied' && needsTargetPlayer) {
     elInspectTargetArea.classList.remove('hidden');
-    selectedTargetPlayer = opponents[0].idx;
-    renderTargetPicker(opponents, Boolean(card.effect?.needsTargetMuse));
+    // Pick first unshielded opponent if this is a banish card
+    const firstValid = isBanish
+      ? opponents.find(({ p }) => !hasShield(p))
+      : opponents[0];
+    selectedTargetPlayer = firstValid ? firstValid.idx : opponents[0].idx;
+    renderTargetPicker(opponents, Boolean(card.effect?.needsTargetMuse), isBanish, card.type === 'desire');
   } else {
     elInspectTargetArea.classList.add('hidden');
   }
@@ -371,26 +380,54 @@ function openInspector(card, canPlay) {
   modalInspect.classList.remove('hidden');
 }
 
-function renderTargetPicker(opponents, pickMuse) {
+function renderTargetPicker(opponents, pickMuse, isBanish = false, isDesire = false) {
   elInspectTargetArea.innerHTML = `<div class="section-label">Choose Target</div>`;
   const list = document.createElement('div');
   list.className = 'target-list';
 
   opponents.forEach(({ p, idx }) => {
+    const shielded = isBanish && hasShield(p);
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = `target-chip ${selectedTargetPlayer === idx ? 'selected' : ''}`;
-    chip.textContent = p.name;
-    chip.addEventListener('click', () => {
-      selectedTargetPlayer = idx;
-      selectedTargetMuse = null;
-      renderTargetPicker(opponents, pickMuse);
-    });
+    chip.textContent = shielded ? `${p.name} (Velvet Sanctuary)` : p.name;
+    if (shielded) {
+      chip.style.opacity = '0.5';
+      chip.disabled = true;
+    } else {
+      chip.addEventListener('click', () => {
+        selectedTargetPlayer = idx;
+        selectedTargetMuse = null;
+        renderTargetPicker(opponents, pickMuse, isBanish, isDesire);
+      });
+    }
     list.appendChild(chip);
   });
   elInspectTargetArea.appendChild(list);
 
-  if (pickMuse && selectedTargetPlayer !== null) {
+  // Check if selected target is shielded against banish
+  const targetIsShielded = isBanish && selectedTargetPlayer !== null && hasShield(state.players[selectedTargetPlayer]);
+  if (targetIsShielded) {
+    const warn = document.createElement('div');
+    warn.className = 'muted-text';
+    warn.style.color = '#f29bb0';
+    warn.style.marginTop = '8px';
+    warn.textContent = isDesire
+      ? 'Protected by Velvet Sanctuary — cannot play a Banish Desire on this player.'
+      : 'Protected by Velvet Sanctuary — Muse will enter your Boudoir, but banishment is blocked.';
+    elInspectTargetArea.appendChild(warn);
+
+    if (isDesire) {
+      btnInspectPlay.disabled = true;
+      btnInspectPlay.style.opacity = '0.4';
+      return;
+    }
+  } else {
+    btnInspectPlay.disabled = false;
+    btnInspectPlay.style.opacity = '1';
+  }
+
+  if (pickMuse && selectedTargetPlayer !== null && !targetIsShielded) {
     const targetP = state.players[selectedTargetPlayer];
     const muses = targetP.boudoir.filter((c) => CARD_TYPES[c.type]?.isMuse);
     if (muses.length > 0) {
@@ -410,7 +447,7 @@ function renderTargetPicker(opponents, pickMuse) {
         chip.textContent = m.name;
         chip.addEventListener('click', () => {
           selectedTargetMuse = m.uid;
-          renderTargetPicker(opponents, pickMuse);
+          renderTargetPicker(opponents, pickMuse, isBanish, isDesire);
         });
         mList.appendChild(chip);
       });

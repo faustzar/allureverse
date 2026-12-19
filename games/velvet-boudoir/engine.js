@@ -126,6 +126,14 @@ export function beginPlayCard(state, playerIndex, cardUid, targetPlayerIndex = n
     return { ok: false, error: 'Denied! cards can only be played to interrupt another player.' };
   }
 
+  // Prevent wasting a Desire banish card on a target protected by Velvet Sanctuary
+  if (card.type === 'desire' && card.effect?.kind === 'banish_muse') {
+    const tIdx = targetPlayerIndex !== null ? targetPlayerIndex : (playerIndex + 1) % state.players.length;
+    if (hasShield(state.players[tIdx])) {
+      return { ok: false, error: `${state.players[tIdx].name} is protected by Velvet Sanctuary!` };
+    }
+  }
+
   // Remove from hand into pendingPlay
   player.hand.splice(cardIdx, 1);
   state.pendingPlay = {
