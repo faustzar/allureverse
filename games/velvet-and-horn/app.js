@@ -204,19 +204,38 @@ function render() {
     elOpponentsBar.appendChild(chip);
   });
 
-  // Turn strip
-  elTurnPlayer.textContent = `${current.name}'s Turn`;
+  // Turn strip & Phase Stepper
+  const elTurnStrip = document.getElementById('turn-strip');
+  const elStepDraw = document.getElementById('step-draw');
+  const elStepAction = document.getElementById('step-action');
+  const elStepEnd = document.getElementById('step-end');
+
+  elTurnPlayer.textContent = current.name;
+  elTurnStrip.classList.remove('phase-draw', 'phase-action', 'phase-discard');
+  btnActionPrimary.classList.remove('pulse');
+  [elStepDraw, elStepAction, elStepEnd].forEach((s) => s.classList.remove('active', 'done'));
+
   if (state.phase === 'draw') {
-    elTurnHint.textContent = 'Step 1: Draw a card to begin your turn.';
+    elTurnStrip.classList.add('phase-draw');
+    elStepDraw.classList.add('active');
+    elTurnHint.textContent = 'Draw from the velvet deck to begin your turn.';
     btnActionPrimary.textContent = 'Draw Card';
     btnActionPrimary.classList.remove('hidden');
+    btnActionPrimary.classList.add('pulse');
   } else if (state.phase === 'action') {
-    elTurnHint.textContent = 'Step 2: Tap a card below to play, or draw 1 extra.';
+    elTurnStrip.classList.add('phase-action');
+    elStepDraw.classList.add('done');
+    elStepAction.classList.add('active');
+    elTurnHint.textContent = 'Tap any card in your hand to play, or draw 1 extra.';
     btnActionPrimary.textContent = 'Draw Instead';
     btnActionPrimary.classList.remove('hidden');
   } else if (state.phase === 'discard') {
     const limit = getHandLimit(current);
-    elTurnHint.textContent = `Hand limit is ${limit}. Tap a card below to discard.`;
+    elTurnStrip.classList.add('phase-discard');
+    elStepDraw.classList.add('done');
+    elStepAction.classList.add('done');
+    elStepEnd.classList.add('active');
+    elTurnHint.textContent = `Hand limit is ${limit} — tap a card below to discard.`;
     btnActionPrimary.classList.add('hidden');
   }
 

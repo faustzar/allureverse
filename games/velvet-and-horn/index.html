@@ -110,13 +110,39 @@
         </div>
       </header>
 
-      <!-- Turn Banner & Log -->
-      <div class="turn-strip">
-        <div>
-          <div id="turn-player-label" class="turn-player">Player 1's Turn</div>
-          <div id="turn-phase-hint" class="turn-hint">Tap Draw to begin your turn.</div>
+      <!-- Turn Banner & Phase Stepper -->
+      <div id="turn-strip" class="turn-strip phase-draw">
+        <div class="turn-top-row">
+          <div class="turn-identity">
+            <div class="turn-crest">
+              <svg class="turn-crest-icon"><use href="#icon-horn"></use></svg>
+            </div>
+            <div>
+              <div class="turn-eyebrow">ACTIVE TURN</div>
+              <div id="turn-player-label" class="turn-player">Player 1's Turn</div>
+            </div>
+          </div>
+          <button id="btn-action-primary" type="button" class="btn btn-gold btn-sm turn-cta">Draw Card</button>
         </div>
-        <button id="btn-action-primary" type="button" class="btn btn-gold btn-sm">Draw Card</button>
+
+        <div class="phase-stepper" aria-label="Turn phases">
+          <div id="step-draw" class="phase-step active">
+            <span class="phase-dot"></span>
+            <span>I. Draw</span>
+          </div>
+          <div class="phase-line"></div>
+          <div id="step-action" class="phase-step">
+            <span class="phase-dot"></span>
+            <span>II. Play</span>
+          </div>
+          <div class="phase-line"></div>
+          <div id="step-end" class="phase-step">
+            <span class="phase-dot"></span>
+            <span>III. End</span>
+          </div>
+        </div>
+
+        <div id="turn-phase-hint" class="turn-hint">Tap Draw to begin your turn.</div>
       </div>
 
       <!-- Active Boudoir View -->
