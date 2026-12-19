@@ -588,6 +588,140 @@
   color: var(--muted);
 }
 
+/* Alluring Jewel-Toned Velvet Cards */
+.card-velvet {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-velvet::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: calc(var(--radius-md) - 4px);
+  border: 1px solid rgba(212, 175, 55, 0.16);
+  pointer-events: none;
+}
+
+.mini-card.card-velvet::after {
+  inset: 3px;
+  border-radius: calc(var(--radius-sm) - 3px);
+}
+
+.card-velvet.type-spark,
+.card-velvet.type-muse {
+  background: radial-gradient(circle at 85% 15%, rgba(212, 175, 55, 0.22), transparent 55%),
+              linear-gradient(155deg, #2a1d2c 0%, #151019 100%);
+  border-color: rgba(212, 175, 55, 0.52);
+}
+
+.card-velvet.type-enchanted {
+  background: radial-gradient(circle at 85% 15%, rgba(201, 100, 128, 0.34), transparent 58%),
+              linear-gradient(155deg, #381526 0%, #160c14 100%);
+  border-color: rgba(218, 124, 150, 0.58);
+}
+
+.card-velvet.type-desire {
+  background: radial-gradient(circle at 85% 15%, rgba(176, 38, 68, 0.38), transparent 58%),
+              linear-gradient(155deg, #3d1220 0%, #17090f 100%);
+  border-color: rgba(196, 68, 96, 0.58);
+}
+
+.card-velvet.type-indulgence {
+  background: radial-gradient(circle at 85% 15%, rgba(77, 138, 109, 0.32), transparent 58%),
+              linear-gradient(155deg, #163028 0%, #0d1714 100%);
+  border-color: rgba(102, 176, 140, 0.52);
+}
+
+.card-velvet.type-temptation {
+  background: radial-gradient(circle at 85% 15%, rgba(138, 70, 150, 0.34), transparent 58%),
+              linear-gradient(155deg, #2e1538 0%, #140b18 100%);
+  border-color: rgba(168, 98, 180, 0.54);
+}
+
+.card-velvet.type-denied {
+  background: radial-gradient(circle at 85% 15%, rgba(196, 60, 60, 0.38), transparent 58%),
+              linear-gradient(155deg, #3c1216 0%, #16090b 100%);
+  border-color: rgba(218, 86, 86, 0.62);
+}
+
+.hand-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(212, 175, 55, 0.18);
+}
+
+.mini-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold-bright);
+}
+
+.mini-card-top,
+.hand-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-card-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--gold-bright);
+  opacity: 0.85;
+}
+
+.tier-pill {
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.tier-pill.tier-allure {
+  color: #f0b592;
+  background: rgba(200, 125, 85, 0.22);
+}
+
+.tier-pill.tier-erotic {
+  color: #f29bb0;
+  background: rgba(142, 36, 56, 0.32);
+}
+
+.tier-pill.tier-naughty {
+  color: #ddb0e6;
+  background: rgba(107, 53, 99, 0.35);
+}
+
+/* Floating Full-Card Preview on Boudoir Hover */
+.boudoir-hover-card {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(310px, 86vw);
+  z-index: 45;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gold-bright);
+  padding: 20px;
+  pointer-events: none;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78), 0 0 28px rgba(212, 175, 55, 0.24);
+  animation: hover-card-in 0.16s ease-out forwards;
+}
+
+@keyframes hover-card-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;

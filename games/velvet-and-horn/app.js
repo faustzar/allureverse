@@ -244,15 +244,26 @@ function render() {
   elBoudoirTitle.textContent = isViewingSelf ? 'Your Boudoir' : `${viewing.name}'s Boudoir`;
   elBoudoirBadge.textContent = `${countMuses(viewing)} / ${state.targetMuses} Muses`;
   elBoudoirCards.innerHTML = '';
+  const elHoverCard = document.getElementById('boudoir-hover-card');
+  if (elHoverCard) elHoverCard.classList.add('hidden');
+
   viewing.boudoir.forEach((card) => {
     const typeInfo = CARD_TYPES[card.type];
     const el = document.createElement('div');
-    el.className = 'mini-card';
+    el.className = `mini-card card-velvet type-${card.type}`;
     el.innerHTML = `
-      <div class="mini-card-type">${typeInfo.short}</div>
+      <div class="mini-card-top">
+        <span class="mini-card-type">${typeInfo.short}</span>
+        <svg class="mini-card-icon"><use href="#icon-${typeInfo.icon}"></use></svg>
+      </div>
       <div class="mini-card-name">${card.name}</div>
     `;
-    el.addEventListener('click', () => openInspector(card, false));
+    el.addEventListener('mouseenter', () => showBoudoirHover(card));
+    el.addEventListener('mouseleave', () => hideBoudoirHover());
+    el.addEventListener('click', () => {
+      hideBoudoirHover();
+      openInspector(card, false);
+    });
     elBoudoirCards.appendChild(el);
   });
 
@@ -263,10 +274,13 @@ function render() {
   current.hand.forEach((card) => {
     const typeInfo = CARD_TYPES[card.type];
     const el = document.createElement('div');
-    el.className = 'hand-card';
+    el.className = `hand-card card-velvet type-${card.type}`;
     el.innerHTML = `
       <div>
-        <svg class="card-icon"><use href="#icon-${typeInfo.icon}"></use></svg>
+        <div class="hand-card-top">
+          <svg class="card-icon"><use href="#icon-${typeInfo.icon}"></use></svg>
+          <span class="tier-pill tier-${card.tier}">${card.tier}</span>
+        </div>
         <div class="mini-card-type">${typeInfo.label}</div>
         <div class="hand-card-title">${card.name}</div>
       </div>
@@ -288,6 +302,28 @@ function render() {
   if (state.phase === 'prompt') renderPromptModal();
 }
 
+function showBoudoirHover(card) {
+  const elHoverCard = document.getElementById('boudoir-hover-card');
+  if (!elHoverCard) return;
+  const typeInfo = CARD_TYPES[card.type];
+  elHoverCard.className = `boudoir-hover-card card-velvet type-${card.type}`;
+  elHoverCard.innerHTML = `
+    <div class="hand-card-top">
+      <svg class="card-icon"><use href="#icon-${typeInfo.icon}"></use></svg>
+      <span class="tier-pill tier-${card.tier}">${card.tier}</span>
+    </div>
+    <div class="brand-kicker" style="margin-top:8px;">${typeInfo.label}</div>
+    <h3 class="modal-title">${card.name}</h3>
+    <p class="inspect-flavor">"${card.flavor}"</p>
+    <p class="inspect-effect">${card.effectText}</p>
+  `;
+}
+
+function hideBoudoirHover() {
+  const elHoverCard = document.getElementById('boudoir-hover-card');
+  if (elHoverCard) elHoverCard.classList.add('hidden');
+}
+
 // ==========================================
 // CARD INSPECTOR & TARGETING
 // ==========================================
@@ -297,8 +333,13 @@ function openInspector(card, canPlay) {
   selectedTargetMuse = null;
   const typeInfo = CARD_TYPES[card.type];
 
+  elInspectPreview.className = `inspect-card card-velvet type-${card.type}`;
   elInspectPreview.innerHTML = `
-    <div class="brand-kicker">${typeInfo.label} · ${card.tier.toUpperCase()}</div>
+    <div class="hand-card-top">
+      <svg class="card-icon"><use href="#icon-${typeInfo.icon}"></use></svg>
+      <span class="tier-pill tier-${card.tier}">${card.tier}</span>
+    </div>
+    <div class="brand-kicker" style="margin-top:8px;">${typeInfo.label}</div>
     <h3 class="modal-title">${card.name}</h3>
     <p class="inspect-flavor">"${card.flavor}"</p>
     <p class="inspect-effect">${card.effectText}</p>
