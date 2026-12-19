@@ -1,5 +1,5 @@
 /**
- * VELVET & HORN — Mobile Pass-and-Play Controller
+ * VELVET BOUDOIR — Mobile Pass-and-Play Controller
  */
 
 import { SPICE_TIERS } from '../../shared/tiers.js';

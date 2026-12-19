@@ -1,5 +1,5 @@
 /**
- * VELVET & HORN — Deterministic Game Engine
+ * VELVET BOUDOIR — Deterministic Game Engine
  * Clean state machine supporting Pass-and-Play now and Multi-Device Room Sync later.
  */
 

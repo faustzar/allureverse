@@ -1,5 +1,5 @@
 /**
- * VELVET & HORN — Curated Hybrid Sensual Deck
+ * VELVET BOUDOIR — Curated Hybrid Sensual Deck
  * Combines cutthroat tableau-building card strategy with real-world sensual Truths & Dares.
  * Compatible with Allureverse Spice Tiers (allure: 1, erotic: 2, naughty: 3).
  */

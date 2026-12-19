@@ -10,7 +10,7 @@ allureverse/
 │   ├── tokens.css
 │   └── tiers.js
 └── games/
-    └── velvet-and-horn/      # Mobile-first sensual strategy card game of Muses, Desires, and interrupts
+    └── velvet-boudoir/      # Mobile-first sensual strategy card game of Muses, Desires, and interrupts
         ├── index.html
         ├── styles.css
         ├── deck.js
@@ -21,7 +21,7 @@ allureverse/
 
 ## Running Locally
 
-Serve the repository root with any static HTTP server (so `games/velvet-and-horn` can import `../../shared/`):
+Serve the repository root with any static HTTP server (so `games/velvet-boudoir` can import `../../shared/`):
 
 ```bash
 npx serve .
@@ -29,4 +29,4 @@ npx serve .
 python3 -m http.server 8080
 ```
 
-Then open `http://localhost:8080/games/velvet-and-horn/` on mobile or desktop.
+Then open `http://localhost:8080/games/velvet-boudoir/` on mobile or desktop.
