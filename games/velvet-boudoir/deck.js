@@ -364,6 +364,237 @@ export const DECK_CATALOG = [
     effectText: 'Joker Muse: Enters your Boudoir & targets a rival\'s Muse. They must surrender it OR pay a sensual Ransom Penalty!',
     effect: { kind: 'joker_ransom', needsTargetMuse: true },
   },
+
+  // ==========================================
+  // EXPANSION: ALLURE MUSES
+  // ==========================================
+  {
+    id: 'muse-crimson-velvet',
+    name: 'Crimson Velvet',
+    type: 'muse',
+    tier: 'allure',
+    copies: 2,
+    flavor: 'Rich, unhurried, and meant to be savored after midnight.',
+    effectText: 'Counts as 1 Muse in your Boudoir.',
+    effect: { kind: 'enter_boudoir' },
+  },
+  {
+    id: 'muse-gilded-key',
+    name: 'The Gilded Key',
+    type: 'muse',
+    tier: 'erotic',
+    copies: 2,
+    flavor: 'Every locked door is simply an invitation waiting for the right touch.',
+    effectText: 'Counts as 1 Muse in your Boudoir.',
+    effect: { kind: 'enter_boudoir' },
+  },
+
+  // ==========================================
+  // EXPANSION: ENCHANTED MUSES
+  // ==========================================
+  {
+    id: 'ench-whispered-vow',
+    name: 'The Whispered Vow',
+    type: 'enchanted',
+    tier: 'allure',
+    copies: 2,
+    flavor: 'A promise spoken softly against the skin is never forgotten.',
+    effectText: 'When played: Draw 1 card & trigger an Allure Truth for {target}.',
+    effect: { kind: 'draw', amount: 1 },
+    prompt: {
+      kind: 'truth',
+      text: '{target}: What is one small gesture from {player} that instantly melts your focus?',
+    },
+  },
+  {
+    id: 'ench-silk-smoke',
+    name: 'Silk & Smoke',
+    type: 'enchanted',
+    tier: 'allure',
+    copies: 2,
+    flavor: 'Lingering in the air, impossible to grasp yet everywhere at once.',
+    effectText: 'When played: Revive 1 Muse from the Discard Pile (or draw 1) & trigger an Allure Dare.',
+    effect: { kind: 'revive_muse' },
+    prompt: {
+      kind: 'dare',
+      duration: 15,
+      text: 'Hold {target}\'s hand, kiss the inside of their wrist slowly, and keep eye contact for 15 seconds.',
+    },
+  },
+  {
+    id: 'ench-sovereign-breath',
+    name: 'Sovereign of Breath',
+    type: 'enchanted',
+    tier: 'erotic',
+    copies: 2,
+    flavor: 'You don\'t have to touch someone to make their pulse race.',
+    effectText: 'When played: Steal 1 random card from {target}\'s hand & trigger an Erotic Dare.',
+    effect: { kind: 'steal_hand', amount: 1, needsTargetPlayer: true },
+    prompt: {
+      kind: 'dare',
+      duration: 20,
+      text: 'Hover your lips a hair\'s breadth from {target}\'s neck or jawline for 20 seconds—warm breath only, no kissing.',
+    },
+  },
+  {
+    id: 'ench-midnight-voyeur',
+    name: 'The Midnight Voyeur',
+    type: 'enchanted',
+    tier: 'erotic',
+    copies: 2,
+    flavor: 'Watching is its own exquisite form of surrender.',
+    effectText: 'When played: Draw 2 cards & ask {target} an Erotic Truth.',
+    effect: { kind: 'draw', amount: 2 },
+    prompt: {
+      kind: 'truth',
+      text: '{target}: What is your favorite part of {player}\'s body to admire when they aren\'t looking?',
+    },
+  },
+  {
+    id: 'ench-velvet-alibi',
+    name: 'Velvet Alibi',
+    type: 'enchanted',
+    tier: 'erotic',
+    copies: 2,
+    flavor: 'What happens behind closed curtains stays strictly between us.',
+    effectText: 'When played: Remove 1 Temptation from your Boudoir & trigger an Erotic Dare.',
+    effect: { kind: 'cleanse_temptation' },
+    prompt: {
+      kind: 'dare',
+      duration: 20,
+      text: 'Let {target} guide your hands to wherever they want to be touched for 20 seconds.',
+    },
+  },
+  {
+    id: 'ench-crimson-alchemist',
+    name: 'Crimson Alchemist',
+    type: 'enchanted',
+    tier: 'naughty',
+    copies: 2,
+    flavor: 'Turning slow anticipation into pure, unmistakable heat.',
+    effectText: 'When played: Force {target} to discard 1 card & trigger a Naughty Dare.',
+    effect: { kind: 'force_discard', amount: 1, needsTargetPlayer: true },
+    prompt: {
+      kind: 'dare',
+      duration: 30,
+      text: '{player}: Kiss {target} slowly for 30 seconds, starting soft and building intensity—hands must stay on their waist or face.',
+    },
+  },
+  {
+    id: 'ench-velvet-sinner',
+    name: 'The Velvet Sinner',
+    type: 'enchanted',
+    tier: 'naughty',
+    copies: 2,
+    flavor: 'Good intentions rarely survive the second glass.',
+    effectText: 'When played: Banish 1 Muse from {target} & trigger a Naughty Truth.',
+    effect: { kind: 'banish_muse', needsTargetMuse: true },
+    prompt: {
+      kind: 'truth',
+      text: '{target}: Confess the boldest thought you\'ve had about {player} so far tonight.',
+    },
+  },
+
+  // ==========================================
+  // EXPANSION: DESIRE CARDS (Tactical Swings)
+  // ==========================================
+  {
+    id: 'desire-encore',
+    name: 'Midnight Encore',
+    type: 'desire',
+    tier: 'allure',
+    copies: 2,
+    flavor: 'Some departures are far too delicious to be permanent.',
+    effectText: 'Revive the most recent Muse from the Discard Pile into your Boudoir (or draw 2 if none).',
+    effect: { kind: 'revive_muse' },
+  },
+  {
+    id: 'desire-exchange-secrets',
+    name: 'Exchange of Secrets',
+    type: 'desire',
+    tier: 'erotic',
+    copies: 2,
+    flavor: 'Show me yours, and I\'ll let you hold mine.',
+    effectText: 'Swap your entire hand with {target}\'s hand!',
+    effect: { kind: 'swap_hands', needsTargetPlayer: true },
+    prompt: {
+      kind: 'truth',
+      text: 'Both {player} and {target}: Share one secret turn-on in a single whispered sentence.',
+    },
+  },
+  {
+    id: 'desire-masquerade-toast',
+    name: 'Masquerade Toast',
+    type: 'desire',
+    tier: 'allure',
+    copies: 2,
+    flavor: 'Raise a glass to the night—and to whatever comes next.',
+    effectText: 'Every player at the table draws 1 card & shares an Allure Toast.',
+    effect: { kind: 'everyone_draw', amount: 1 },
+    prompt: {
+      kind: 'dare',
+      text: 'Everyone takes a slow sip while holding eye contact with the person to their left.',
+    },
+  },
+  {
+    id: 'desire-silk-pilfer',
+    name: 'Silk Pilfer',
+    type: 'desire',
+    tier: 'erotic',
+    copies: 2,
+    flavor: 'What looks good in their Boudoir will look even better in yours.',
+    effectText: 'Steal 1 Indulgence (Buff) from {target}\'s Boudoir (or draw 1 if they have none).',
+    effect: { kind: 'steal_indulgence', needsTargetPlayer: true },
+  },
+
+  // ==========================================
+  // EXPANSION: INDULGENCES & TEMPTATIONS
+  // ==========================================
+  {
+    id: 'ind-velvet-hand',
+    name: 'Velvet Hand',
+    type: 'indulgence',
+    tier: 'allure',
+    copies: 2,
+    flavor: 'A generous grip holds more secrets.',
+    effectText: 'Ongoing: Your hand limit is increased to 9 cards.',
+    effect: { kind: 'buff_hand_limit', limit: 9 },
+  },
+  {
+    id: 'ind-gilded-mirror',
+    name: 'Gilded Mirror',
+    type: 'indulgence',
+    tier: 'erotic',
+    copies: 2,
+    flavor: 'Every glance they cast your way only makes you stronger.',
+    effectText: 'Ongoing: Whenever an opponent targets you with a Desire or Temptation, draw 1 card.',
+    effect: { kind: 'buff_mirror' },
+  },
+  {
+    id: 'temp-gilded-collar',
+    name: 'Gilded Collar',
+    type: 'temptation',
+    tier: 'naughty',
+    copies: 2,
+    flavor: 'Worn lightly, felt deeply.',
+    effectText: 'Play on {target}: Their hand limit is reduced to 4 cards & they must obey a 15s Naughty Dare.',
+    effect: { kind: 'curse_hand_limit', limit: 4, needsTargetPlayer: true },
+    prompt: {
+      kind: 'dare',
+      duration: 15,
+      text: '{target}: Tilt your chin up and let {player} trace a slow kiss along your throat.',
+    },
+  },
+  {
+    id: 'inst-denied-exp',
+    name: 'Denied!',
+    type: 'denied',
+    tier: 'allure',
+    copies: 2,
+    flavor: 'Patience, darling. You haven\'t earned that yet.',
+    effectText: 'Instant: Play when any opponent plays a card to cancel it! (Can be Denied!)',
+    effect: { kind: 'deny', unstoppable: false },
+  },
 ];
 
 export const RANSOM_PENALTIES = {

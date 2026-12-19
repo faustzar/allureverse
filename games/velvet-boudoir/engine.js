@@ -12,7 +12,9 @@ export function countMuses(player) {
 
 export function getHandLimit(player) {
   const hasRestraint = player.boudoir.some((c) => c.effect?.kind === 'curse_hand_limit');
-  return hasRestraint ? 4 : 7;
+  if (hasRestraint) return 4;
+  const hasVelvetHand = player.boudoir.some((c) => c.effect?.kind === 'buff_hand_limit');
+  return hasVelvetHand ? 9 : 7;
 }
 
 export function hasShield(player) {
@@ -267,7 +269,53 @@ export function resolvePendingPlay(state) {
         addLog(state, `${player.name} unbound ${removed.name} from their Boudoir.`);
       }
       drawFromDeck(state, pending.playerIndex, 1);
+    } else if (eff.kind === 'revive_muse') {
+      // Pull the most recent Muse from the discard pile
+      let foundIdx = -1;
+      for (let i = state.discard.length - 1; i >= 0; i--) {
+        if (CARD_TYPES[state.discard[i].type]?.isMuse) {
+          foundIdx = i;
+          break;
+        }
+      }
+      if (foundIdx !== -1) {
+        const [revived] = state.discard.splice(foundIdx, 1);
+        player.boudoir.push(revived);
+        addLog(state, `${player.name} revived ${revived.name} from the Discard Pile!`);
+      } else {
+        const fallbackDraw = card.type === 'desire' ? 2 : 1;
+        drawFromDeck(state, pending.playerIndex, fallbackDraw);
+        addLog(state, `No Muse in Discard — ${player.name} drew ${fallbackDraw} card(s) instead.`);
+      }
+    } else if (eff.kind === 'swap_hands') {
+      const temp = player.hand;
+      player.hand = targetPlayer.hand;
+      targetPlayer.hand = temp;
+      addLog(state, `${player.name} and ${targetPlayer.name} swapped their entire hands!`);
+    } else if (eff.kind === 'everyone_draw') {
+      state.players.forEach((_, idx) => drawFromDeck(state, idx, eff.amount || 1));
+      addLog(state, `Masquerade Toast! Everyone at the table drew ${eff.amount || 1} card.`);
+    } else if (eff.kind === 'steal_indulgence') {
+      const iIdx = targetPlayer.boudoir.findIndex((c) => c.type === 'indulgence');
+      if (iIdx !== -1) {
+        const [stolenBuff] = targetPlayer.boudoir.splice(iIdx, 1);
+        player.boudoir.push(stolenBuff);
+        addLog(state, `${player.name} pilfered ${stolenBuff.name} from ${targetPlayer.name}!`);
+      } else {
+        drawFromDeck(state, pending.playerIndex, 1);
+        addLog(state, `${targetPlayer.name} had no Indulgences — ${player.name} drew 1 card.`);
+      }
     }
+  }
+
+  // Trigger Gilded Mirror if an opponent targeted targetPlayer with a Desire or Temptation
+  if (
+    targetIdx !== pending.playerIndex &&
+    (card.type === 'desire' || card.type === 'temptation') &&
+    targetPlayer.boudoir.some((c) => c.effect?.kind === 'buff_mirror')
+  ) {
+    drawFromDeck(state, targetIdx, 1);
+    addLog(state, `${targetPlayer.name}'s Gilded Mirror reflected the attention (+1 card).`);
   }
 
   // Check if the card triggers a real-world sensual prompt
