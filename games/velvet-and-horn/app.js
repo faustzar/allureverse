@@ -434,8 +434,11 @@ btnInspectPlay.addEventListener('click', () => {
 });
 
 // ==========================================
-// DENIED! INTERRUPT MODAL
+// DENIED! INTERRUPT MODAL (SECRET-SAFE)
 // ==========================================
+let denyPickingPlayer = false;
+let denyFeedback = '';
+
 function renderDenyModal() {
   const pending = state.pendingPlay;
   const actor = state.players[pending.playerIndex];
@@ -444,31 +447,75 @@ function renderDenyModal() {
   elDenyHeadline.textContent = `${actor.name} plays ${pending.card.name}`;
   elDenyStatus.textContent =
     stackLen === 0
-      ? 'Does anyone wish to play a Denied! or Velvet Veto card?'
+      ? 'Pause a moment. Does anyone at the table wish to interrupt?'
       : stackLen % 2 === 1
-        ? `Currently DENIED (${stackLen}x). Play another Denied! to override!`
-        : `Override active (${stackLen}x). Play Denied! to cancel again!`;
+        ? `Currently DENIED (${stackLen}x). Anyone may chain another Denied! to override.`
+        : `Override active (${stackLen}x). Anyone may chain Denied! to cancel again.`;
 
   elDenyOptions.innerHTML = '';
-  state.players.forEach((p, idx) => {
-    const denyCard = p.hand.find((c) => c.type === 'denied');
-    if (!denyCard) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn btn-ghost';
-    btn.textContent = `${p.name}: Play ${denyCard.name}`;
-    btn.addEventListener('click', () => {
-      playDeniedCard(state, idx, denyCard.uid);
-      vibrate([20, 30, 20]);
-      render();
+
+  if (denyFeedback) {
+    const note = document.createElement('div');
+    note.className = 'muted-text';
+    note.style.textAlign = 'center';
+    note.style.marginBottom = '6px';
+    note.textContent = denyFeedback;
+    elDenyOptions.appendChild(note);
+  }
+
+  if (!denyPickingPlayer) {
+    const btnSomeone = document.createElement('button');
+    btnSomeone.type = 'button';
+    btnSomeone.className = 'btn btn-ghost btn-lg';
+    btnSomeone.style.borderColor = 'rgba(218, 86, 86, 0.7)';
+    btnSomeone.style.color = '#f5a3a3';
+    btnSomeone.textContent = 'Someone Denies!';
+    btnSomeone.addEventListener('click', () => {
+      denyPickingPlayer = true;
+      denyFeedback = '';
+      vibrate(15);
+      renderDenyModal();
     });
-    elDenyOptions.appendChild(btn);
-  });
+    elDenyOptions.appendChild(btnSomeone);
+  } else {
+    const prompt = document.createElement('div');
+    prompt.className = 'section-label';
+    prompt.style.marginBottom = '4px';
+    prompt.textContent = 'Who is playing Denied!?';
+    elDenyOptions.appendChild(prompt);
+
+    state.players.forEach((p, idx) => {
+      // On initial play (stackLen === 0), only opponents can deny; on chains, anyone can!
+      if (stackLen === 0 && idx === pending.playerIndex) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-ghost';
+      btn.textContent = p.name;
+      btn.addEventListener('click', () => {
+        const denyCard = p.hand.find((c) => c.type === 'denied');
+        if (!denyCard) {
+          denyFeedback = `${p.name} does not hold a Denied! card.`;
+          denyPickingPlayer = false;
+          vibrate(12);
+          renderDenyModal();
+          return;
+        }
+        denyPickingPlayer = false;
+        denyFeedback = '';
+        playDeniedCard(state, idx, denyCard.uid);
+        vibrate([20, 30, 20]);
+        render();
+      });
+      elDenyOptions.appendChild(btn);
+    });
+  }
 
   modalDeny.classList.remove('hidden');
 }
 
 document.getElementById('btn-deny-resolve').addEventListener('click', () => {
+  denyPickingPlayer = false;
+  denyFeedback = '';
   resolvePendingPlay(state);
   vibrate(15);
   render();

@@ -135,16 +135,8 @@ export function beginPlayCard(state, playerIndex, cardUid, targetPlayerIndex = n
     locked: false,
   };
 
-  // Check if any OTHER player has a Denied! card
-  const anyOpponentHasDenied = state.players.some(
-    (p, idx) => idx !== playerIndex && p.hand.some((c) => c.type === 'denied')
-  );
-
-  if (anyOpponentHasDenied) {
-    state.phase = 'deny_window';
-  } else {
-    resolvePendingPlay(state);
-  }
+  // Always open the neutral "Someone Denies?" window so hands remain 100% secret
+  state.phase = 'deny_window';
   return { ok: true };
 }
 
