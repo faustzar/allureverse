@@ -15,6 +15,7 @@ import {
   playDeniedCard,
   resolvePendingPlay,
   resolvePrompt,
+  resolveRansom,
   discardFromHand,
 } from './engine.js';
 
@@ -165,6 +166,7 @@ function render() {
   modalInspect.classList.add('hidden');
   modalDeny.classList.add('hidden');
   modalPrompt.classList.add('hidden');
+  document.getElementById('modal-ransom')?.classList.add('hidden');
   clearInterval(timerInterval);
 
   if (state.phase === 'privacy') {
@@ -300,6 +302,7 @@ function render() {
 
   if (state.phase === 'deny_window') renderDenyModal();
   if (state.phase === 'prompt') renderPromptModal();
+  if (state.phase === 'ransom') renderRansomModal();
 }
 
 function showBoudoirHover(card) {
@@ -584,6 +587,31 @@ document.getElementById('btn-ingame-howto')?.addEventListener('click', () => {
 });
 document.getElementById('btn-close-howto')?.addEventListener('click', () => {
   modalHowto.classList.add('hidden');
+});
+
+// ==========================================
+// JOKER MUSE RANSOM MODAL
+// ==========================================
+function renderRansomModal() {
+  const r = state.pendingRansom;
+  if (!r) return;
+  document.getElementById('ransom-headline').textContent = `${r.targetName}, Choose Your Fate`;
+  document.getElementById('ransom-subtext').textContent =
+    `${r.thiefName} played ${r.cardName} and demands ${r.targetMuseName} from your Boudoir.`;
+  document.getElementById('ransom-penalty-text').textContent = r.penaltyText;
+  document.getElementById('modal-ransom').classList.remove('hidden');
+}
+
+document.getElementById('btn-ransom-pay')?.addEventListener('click', () => {
+  resolveRansom(state, 'penalty');
+  vibrate(25);
+  render();
+});
+
+document.getElementById('btn-ransom-surrender')?.addEventListener('click', () => {
+  resolveRansom(state, 'surrender');
+  vibrate([20, 30, 20]);
+  render();
 });
 
 // Boot

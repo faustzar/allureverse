@@ -8,6 +8,7 @@ export const CARD_TYPES = {
   spark: { id: 'spark', label: 'Spark Muse', short: 'Spark', isMuse: true, icon: 'horn' },
   muse: { id: 'muse', label: 'Allure Muse', short: 'Muse', isMuse: true, icon: 'horn' },
   enchanted: { id: 'enchanted', label: 'Enchanted Muse', short: 'Enchanted', isMuse: true, icon: 'crown' },
+  joker: { id: 'joker', label: 'Joker Muse', short: 'Joker', isMuse: true, icon: 'mask' },
   desire: { id: 'desire', label: 'Desire', short: 'Desire', isMuse: false, icon: 'flame' },
   indulgence: { id: 'indulgence', label: 'Indulgence', short: 'Buff', isMuse: false, icon: 'ribbon' },
   temptation: { id: 'temptation', label: 'Temptation', short: 'Curse', isMuse: false, icon: 'mask' },
@@ -350,7 +351,38 @@ export const DECK_CATALOG = [
     effectText: 'Instant: Cancel any card play. This card CANNOT be Denied!',
     effect: { kind: 'deny', unstoppable: true },
   },
+  // ==========================================
+  // JOKER MUSE (Wild Theft + Ransom Dilemma)
+  // ==========================================
+  {
+    id: 'joker-masquerade',
+    name: 'The Velvet Masquerade',
+    type: 'joker',
+    tier: 'allure',
+    copies: 2,
+    flavor: 'Behind the mask, everything is negotiable—for the right price.',
+    effectText: 'Joker Muse: Enters your Boudoir & targets a rival\'s Muse. They must surrender it OR pay a sensual Ransom Penalty!',
+    effect: { kind: 'joker_ransom', needsTargetMuse: true },
+  },
 ];
+
+export const RANSOM_PENALTIES = {
+  allure: [
+    'Hold uninterrupted eye contact with {player} for 20 seconds while they trace their fingers along your wrist or cheek.',
+    'Whisper one secret desire or compliment into {player}\'s ear slowly enough to make them blush.',
+    'Give {player} an unhurried 25-second neck and shoulder massage.',
+  ],
+  erotic: [
+    'Let {player} place three slow, lingering kisses anywhere above your collarbone while your eyes stay closed.',
+    'Sit close to {player} and let them trace your jawline and neck with their breath and fingertips for 20 seconds.',
+    'Answer one unfiltered, bold question of {player}\'s choice—no dodging, no half-truths.',
+  ],
+  naughty: [
+    'Remove one article of clothing or accessory of your choice—or let {player} remove it for you slowly.',
+    'Surrender complete control for 30 seconds: eyes closed, hands still, while {player} claims a slow kiss of their choice.',
+    'Fulfill a bold 20-second dare chosen on the spot by {player} (within your boundaries).',
+  ],
+};
 
 export const GRAND_FINALE_REWARDS = {
   allure: 'The Winner claims a 5-minute unhurried massage or slow dance of their choice from the table.',

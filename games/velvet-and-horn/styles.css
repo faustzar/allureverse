@@ -645,6 +645,14 @@
   border-color: rgba(218, 86, 86, 0.62);
 }
 
+.card-velvet.type-joker {
+  background: radial-gradient(circle at 20% 15%, rgba(240, 208, 107, 0.32), transparent 52%),
+              radial-gradient(circle at 85% 85%, rgba(168, 72, 148, 0.38), transparent 55%),
+              linear-gradient(145deg, #341a38 0%, #1a101e 55%, #2b1d14 100%);
+  border-color: var(--gold-bright);
+  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.22);
+}
+
 .hand-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(212, 175, 55, 0.18);

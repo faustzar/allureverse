@@ -3,7 +3,7 @@
  * Clean state machine supporting Pass-and-Play now and Multi-Device Room Sync later.
  */
 
-import { CARD_TYPES, SPARK_MUSES, GRAND_FINALE_REWARDS, buildDeck, shuffle } from './deck.js';
+import { CARD_TYPES, SPARK_MUSES, GRAND_FINALE_REWARDS, RANSOM_PENALTIES, buildDeck, shuffle } from './deck.js';
 import { formatPrompt, getRandomPenalty } from '../../shared/tiers.js';
 
 export function countMuses(player) {
@@ -187,7 +187,7 @@ export function resolvePendingPlay(state) {
   const targetPlayer = state.players[targetIdx];
 
   // Place card in Boudoir or Discard depending on type
-  if (card.type === 'muse' || card.type === 'enchanted' || card.type === 'indulgence') {
+  if (card.type === 'muse' || card.type === 'enchanted' || card.type === 'joker' || card.type === 'indulgence') {
     player.boudoir.push(card);
     addLog(state, `${player.name} placed ${card.name} into their Boudoir.`);
   } else if (card.type === 'temptation') {
@@ -238,6 +238,27 @@ export function resolvePendingPlay(state) {
         player.boudoir.push(stolenMuse);
         addLog(state, `${player.name} seduced ${stolenMuse.name} away from ${targetPlayer.name}!`);
       }
+    } else if (eff.kind === 'joker_ransom') {
+      const mIdx = pending.targetCardUid
+        ? targetPlayer.boudoir.findIndex((c) => c.uid === pending.targetCardUid)
+        : targetPlayer.boudoir.findIndex((c) => CARD_TYPES[c.type]?.isMuse);
+      if (mIdx !== -1) {
+        const targetMuse = targetPlayer.boudoir[mIdx];
+        const pool = RANSOM_PENALTIES[state.spiceKey] || RANSOM_PENALTIES.allure;
+        const rawPenalty = pool[Math.floor(Math.random() * pool.length)];
+        state.pendingRansom = {
+          thiefIndex: pending.playerIndex,
+          targetIndex: targetIdx,
+          targetMuseUid: targetMuse.uid,
+          targetMuseName: targetMuse.name,
+          cardName: card.name,
+          thiefName: player.name,
+          targetName: targetPlayer.name,
+          penaltyText: formatPrompt(rawPenalty, { player: player.name, target: targetPlayer.name }),
+        };
+        state.phase = 'ransom';
+        return state;
+      }
     } else if (eff.kind === 'cleanse_temptation') {
       const tIdx = player.boudoir.findIndex((c) => c.type === 'temptation');
       if (tIdx !== -1) {
@@ -277,6 +298,27 @@ export function resolvePrompt(state, completed = true) {
       : `Prompt declined — penalty accepted instead.`
   );
   state.pendingPrompt = null;
+  return proceedToEndOrDiscard(state);
+}
+
+export function resolveRansom(state, choice = 'surrender') {
+  if (!state.pendingRansom) return state;
+  const r = state.pendingRansom;
+  const thief = state.players[r.thiefIndex];
+  const target = state.players[r.targetIndex];
+
+  if (choice === 'surrender') {
+    const mIdx = target.boudoir.findIndex((c) => c.uid === r.targetMuseUid);
+    if (mIdx !== -1) {
+      const [stolen] = target.boudoir.splice(mIdx, 1);
+      thief.boudoir.push(stolen);
+      addLog(state, `${target.name} surrendered ${stolen.name} to ${thief.name}!`);
+    }
+  } else {
+    addLog(state, `${target.name} paid the sensual ransom to keep ${r.targetMuseName}!`);
+  }
+
+  state.pendingRansom = null;
   return proceedToEndOrDiscard(state);
 }
 
