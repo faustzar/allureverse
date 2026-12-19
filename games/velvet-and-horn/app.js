@@ -1,0 +1,469 @@
+/**
+ * VELVET & HORN — Mobile Pass-and-Play Controller
+ */
+
+import { SPICE_TIERS } from '../../shared/tiers.js';
+import { CARD_TYPES } from './deck.js';
+import {
+  createGame,
+  countMuses,
+  getHandLimit,
+  revealTurn,
+  performDrawPhase,
+  skipActionAndDraw,
+  beginPlayCard,
+  playDeniedCard,
+  resolvePendingPlay,
+  resolvePrompt,
+  discardFromHand,
+} from './engine.js';
+
+let state = null;
+let viewingPlayerIndex = 0;
+let selectedSpice = 2; // Default: Erotic (Slow Burn)
+let playerCount = 2;
+let inspectedCard = null;
+let selectedTargetPlayer = null;
+let selectedTargetMuse = null;
+let timerInterval = null;
+
+// DOM Elements
+const screens = {
+  setup: document.getElementById('screen-setup'),
+  privacy: document.getElementById('screen-privacy'),
+  game: document.getElementById('screen-game'),
+  victory: document.getElementById('screen-victory'),
+};
+
+const elPlayerInputs = document.getElementById('player-inputs');
+const elTierSelector = document.getElementById('tier-selector');
+const elPrivacyName = document.getElementById('privacy-player-name');
+const elOpponentsBar = document.getElementById('opponents-bar');
+const elDeckCount = document.getElementById('deck-count');
+const elGoalCount = document.getElementById('goal-count');
+const elTurnPlayer = document.getElementById('turn-player-label');
+const elTurnHint = document.getElementById('turn-phase-hint');
+const btnActionPrimary = document.getElementById('btn-action-primary');
+const elBoudoirTitle = document.getElementById('boudoir-title');
+const elBoudoirBadge = document.getElementById('boudoir-muse-badge');
+const elBoudoirCards = document.getElementById('boudoir-cards');
+const elLatestLog = document.getElementById('latest-log');
+const elHandCount = document.getElementById('hand-count-label');
+const elHandCards = document.getElementById('hand-cards');
+
+// Modals
+const modalInspect = document.getElementById('modal-inspect');
+const elInspectPreview = document.getElementById('inspect-card-preview');
+const elInspectTargetArea = document.getElementById('inspect-target-area');
+const btnInspectPlay = document.getElementById('btn-inspect-play');
+
+const modalDeny = document.getElementById('modal-deny');
+const elDenyHeadline = document.getElementById('deny-headline');
+const elDenyStatus = document.getElementById('deny-status');
+const elDenyOptions = document.getElementById('deny-options');
+
+const modalPrompt = document.getElementById('modal-prompt');
+const elPromptKind = document.getElementById('prompt-kind-badge');
+const elPromptCardName = document.getElementById('prompt-card-name');
+const elPromptText = document.getElementById('prompt-text');
+const elPromptTimerWrap = document.getElementById('prompt-timer-wrap');
+const elPromptTimerDisplay = document.getElementById('prompt-timer-display');
+const elPromptPenaltyBox = document.getElementById('prompt-penalty-box');
+const elPromptPenaltyText = document.getElementById('prompt-penalty-text');
+
+function vibrate(ms = 18) {
+  if (navigator.vibrate) navigator.vibrate(ms);
+}
+
+function showScreen(name) {
+  Object.entries(screens).forEach(([k, el]) => {
+    el.classList.toggle('active', k === name);
+  });
+}
+
+// ==========================================
+// SETUP LOBBY
+// ==========================================
+function renderSetup() {
+  elPlayerInputs.innerHTML = '';
+  for (let i = 0; i < playerCount; i++) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'player-input';
+    input.placeholder = i === 0 ? 'Player 1 (e.g., Alex)' : `Player ${i + 1}`;
+    input.value = input.dataset.saved || '';
+    elPlayerInputs.appendChild(input);
+  }
+
+  elTierSelector.innerHTML = '';
+  Object.values(SPICE_TIERS).forEach((tier) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `tier-btn ${selectedSpice === tier.spice ? 'selected' : ''}`;
+    btn.innerHTML = `<strong>${tier.name}</strong><span>${tier.subtitle}</span>`;
+    btn.addEventListener('click', () => {
+      selectedSpice = tier.spice;
+      vibrate(12);
+      renderSetup();
+    });
+    elTierSelector.appendChild(btn);
+  });
+}
+
+document.getElementById('btn-add-player').addEventListener('click', () => {
+  if (playerCount < 6) {
+    playerCount++;
+    renderSetup();
+  }
+});
+
+document.getElementById('btn-remove-player').addEventListener('click', () => {
+  if (playerCount > 2) {
+    playerCount--;
+    renderSetup();
+  }
+});
+
+document.getElementById('btn-start-game').addEventListener('click', () => {
+  const names = Array.from(elPlayerInputs.querySelectorAll('input')).map((i) => i.value);
+  state = createGame({ playerNames: names, maxSpice: selectedSpice });
+  viewingPlayerIndex = state.currentPlayerIndex;
+  vibrate(25);
+  render();
+});
+
+document.getElementById('btn-reveal-hand').addEventListener('click', () => {
+  revealTurn(state);
+  viewingPlayerIndex = state.currentPlayerIndex;
+  vibrate(15);
+  render();
+});
+
+document.getElementById('btn-play-again').addEventListener('click', () => {
+  showScreen('setup');
+});
+
+btnActionPrimary.addEventListener('click', () => {
+  if (!state) return;
+  if (state.phase === 'draw') {
+    performDrawPhase(state);
+    vibrate(15);
+    render();
+  } else if (state.phase === 'action') {
+    skipActionAndDraw(state);
+    vibrate(15);
+    render();
+  }
+});
+
+// ==========================================
+// MAIN RENDER LOOP
+// ==========================================
+function render() {
+  if (!state) return;
+
+  modalInspect.classList.add('hidden');
+  modalDeny.classList.add('hidden');
+  modalPrompt.classList.add('hidden');
+  clearInterval(timerInterval);
+
+  if (state.phase === 'privacy') {
+    elPrivacyName.textContent = state.players[state.currentPlayerIndex].name;
+    showScreen('privacy');
+    return;
+  }
+
+  if (state.phase === 'gameover') {
+    const winner = state.players[state.winnerIndex];
+    document.getElementById('victory-winner-name').textContent = winner.name;
+    document.getElementById('victory-reward').textContent = state.finaleReward;
+    showScreen('victory');
+    return;
+  }
+
+  showScreen('game');
+  const current = state.players[state.currentPlayerIndex];
+  const viewing = state.players[viewingPlayerIndex];
+
+  elDeckCount.textContent = state.deck.length;
+  elGoalCount.textContent = state.targetMuses;
+  elLatestLog.textContent = state.log[0] || '';
+
+  // Opponents & Self switcher bar
+  elOpponentsBar.innerHTML = '';
+  state.players.forEach((p, idx) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = `opp-chip ${idx === viewingPlayerIndex ? 'viewing' : ''}`;
+    const isMe = idx === state.currentPlayerIndex;
+    chip.innerHTML = `${isMe ? 'You' : p.name} <strong>${countMuses(p)}/${state.targetMuses}</strong>`;
+    chip.addEventListener('click', () => {
+      viewingPlayerIndex = idx;
+      render();
+    });
+    elOpponentsBar.appendChild(chip);
+  });
+
+  // Turn strip
+  elTurnPlayer.textContent = `${current.name}'s Turn`;
+  if (state.phase === 'draw') {
+    elTurnHint.textContent = 'Step 1: Draw a card to begin your turn.';
+    btnActionPrimary.textContent = 'Draw Card';
+    btnActionPrimary.classList.remove('hidden');
+  } else if (state.phase === 'action') {
+    elTurnHint.textContent = 'Step 2: Tap a card below to play, or draw 1 extra.';
+    btnActionPrimary.textContent = 'Draw Instead';
+    btnActionPrimary.classList.remove('hidden');
+  } else if (state.phase === 'discard') {
+    const limit = getHandLimit(current);
+    elTurnHint.textContent = `Hand limit is ${limit}. Tap a card below to discard.`;
+    btnActionPrimary.classList.add('hidden');
+  }
+
+  // Boudoir view
+  const isViewingSelf = viewingPlayerIndex === state.currentPlayerIndex;
+  elBoudoirTitle.textContent = isViewingSelf ? 'Your Boudoir' : `${viewing.name}'s Boudoir`;
+  elBoudoirBadge.textContent = `${countMuses(viewing)} / ${state.targetMuses} Muses`;
+  elBoudoirCards.innerHTML = '';
+  viewing.boudoir.forEach((card) => {
+    const typeInfo = CARD_TYPES[card.type];
+    const el = document.createElement('div');
+    el.className = 'mini-card';
+    el.innerHTML = `
+      <div class="mini-card-type">${typeInfo.short}</div>
+      <div class="mini-card-name">${card.name}</div>
+    `;
+    el.addEventListener('click', () => openInspector(card, false));
+    elBoudoirCards.appendChild(el);
+  });
+
+  // Hand fan
+  const limit = getHandLimit(current);
+  elHandCount.textContent = `${current.hand.length} / ${limit}`;
+  elHandCards.innerHTML = '';
+  current.hand.forEach((card) => {
+    const typeInfo = CARD_TYPES[card.type];
+    const el = document.createElement('div');
+    el.className = 'hand-card';
+    el.innerHTML = `
+      <div>
+        <svg class="card-icon"><use href="#icon-${typeInfo.icon}"></use></svg>
+        <div class="mini-card-type">${typeInfo.label}</div>
+        <div class="hand-card-title">${card.name}</div>
+      </div>
+      <div class="hand-card-desc">${card.effectText}</div>
+    `;
+    el.addEventListener('click', () => {
+      if (state.phase === 'discard') {
+        discardFromHand(state, state.currentPlayerIndex, card.uid);
+        vibrate(15);
+        render();
+      } else {
+        openInspector(card, state.phase === 'action');
+      }
+    });
+    elHandCards.appendChild(el);
+  });
+
+  if (state.phase === 'deny_window') renderDenyModal();
+  if (state.phase === 'prompt') renderPromptModal();
+}
+
+// ==========================================
+// CARD INSPECTOR & TARGETING
+// ==========================================
+function openInspector(card, canPlay) {
+  inspectedCard = card;
+  selectedTargetPlayer = null;
+  selectedTargetMuse = null;
+  const typeInfo = CARD_TYPES[card.type];
+
+  elInspectPreview.innerHTML = `
+    <div class="brand-kicker">${typeInfo.label} · ${card.tier.toUpperCase()}</div>
+    <h3 class="modal-title">${card.name}</h3>
+    <p class="inspect-flavor">"${card.flavor}"</p>
+    <p class="inspect-effect">${card.effectText}</p>
+  `;
+
+  const opponents = state.players
+    .map((p, idx) => ({ p, idx }))
+    .filter(({ idx }) => idx !== state.currentPlayerIndex);
+
+  const needsTargetPlayer = card.effect?.needsTargetPlayer || card.effect?.needsTargetMuse;
+
+  if (canPlay && card.type !== 'denied' && needsTargetPlayer) {
+    elInspectTargetArea.classList.remove('hidden');
+    selectedTargetPlayer = opponents[0].idx;
+    renderTargetPicker(opponents, Boolean(card.effect?.needsTargetMuse));
+  } else {
+    elInspectTargetArea.classList.add('hidden');
+  }
+
+  if (canPlay && card.type !== 'denied') {
+    btnInspectPlay.classList.remove('hidden');
+  } else {
+    btnInspectPlay.classList.add('hidden');
+  }
+
+  modalInspect.classList.remove('hidden');
+}
+
+function renderTargetPicker(opponents, pickMuse) {
+  elInspectTargetArea.innerHTML = `<div class="section-label">Choose Target</div>`;
+  const list = document.createElement('div');
+  list.className = 'target-list';
+
+  opponents.forEach(({ p, idx }) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = `target-chip ${selectedTargetPlayer === idx ? 'selected' : ''}`;
+    chip.textContent = p.name;
+    chip.addEventListener('click', () => {
+      selectedTargetPlayer = idx;
+      selectedTargetMuse = null;
+      renderTargetPicker(opponents, pickMuse);
+    });
+    list.appendChild(chip);
+  });
+  elInspectTargetArea.appendChild(list);
+
+  if (pickMuse && selectedTargetPlayer !== null) {
+    const targetP = state.players[selectedTargetPlayer];
+    const muses = targetP.boudoir.filter((c) => CARD_TYPES[c.type]?.isMuse);
+    if (muses.length > 0) {
+      if (!selectedTargetMuse) selectedTargetMuse = muses[0].uid;
+      const mLabel = document.createElement('div');
+      mLabel.className = 'section-label';
+      mLabel.style.marginTop = '12px';
+      mLabel.textContent = `Choose ${targetP.name}'s Muse`;
+      elInspectTargetArea.appendChild(mLabel);
+
+      const mList = document.createElement('div');
+      mList.className = 'target-list';
+      muses.forEach((m) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `target-chip ${selectedTargetMuse === m.uid ? 'selected' : ''}`;
+        chip.textContent = m.name;
+        chip.addEventListener('click', () => {
+          selectedTargetMuse = m.uid;
+          renderTargetPicker(opponents, pickMuse);
+        });
+        mList.appendChild(chip);
+      });
+      elInspectTargetArea.appendChild(mList);
+    }
+  }
+}
+
+document.getElementById('btn-inspect-close').addEventListener('click', () => {
+  modalInspect.classList.add('hidden');
+});
+
+btnInspectPlay.addEventListener('click', () => {
+  if (!inspectedCard) return;
+  beginPlayCard(
+    state,
+    state.currentPlayerIndex,
+    inspectedCard.uid,
+    selectedTargetPlayer,
+    selectedTargetMuse
+  );
+  vibrate(25);
+  render();
+});
+
+// ==========================================
+// DENIED! INTERRUPT MODAL
+// ==========================================
+function renderDenyModal() {
+  const pending = state.pendingPlay;
+  const actor = state.players[pending.playerIndex];
+  const stackLen = pending.deniedStack.length;
+
+  elDenyHeadline.textContent = `${actor.name} plays ${pending.card.name}`;
+  elDenyStatus.textContent =
+    stackLen === 0
+      ? 'Does anyone wish to play a Denied! or Velvet Veto card?'
+      : stackLen % 2 === 1
+        ? `Currently DENIED (${stackLen}x). Play another Denied! to override!`
+        : `Override active (${stackLen}x). Play Denied! to cancel again!`;
+
+  elDenyOptions.innerHTML = '';
+  state.players.forEach((p, idx) => {
+    const denyCard = p.hand.find((c) => c.type === 'denied');
+    if (!denyCard) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-ghost';
+    btn.textContent = `${p.name}: Play ${denyCard.name}`;
+    btn.addEventListener('click', () => {
+      playDeniedCard(state, idx, denyCard.uid);
+      vibrate([20, 30, 20]);
+      render();
+    });
+    elDenyOptions.appendChild(btn);
+  });
+
+  modalDeny.classList.remove('hidden');
+}
+
+document.getElementById('btn-deny-resolve').addEventListener('click', () => {
+  resolvePendingPlay(state);
+  vibrate(15);
+  render();
+});
+
+// ==========================================
+// SENSUAL PROMPT & TIMER MODAL
+// ==========================================
+function renderPromptModal() {
+  const p = state.pendingPrompt;
+  elPromptKind.textContent = p.kind === 'truth' ? 'INTIMATE TRUTH' : 'SENSUAL DARE';
+  elPromptCardName.textContent = p.cardName;
+  elPromptText.textContent = p.text;
+  elPromptPenaltyBox.classList.add('hidden');
+  elPromptPenaltyText.textContent = p.penaltyText;
+
+  if (p.duration) {
+    elPromptTimerWrap.classList.remove('hidden');
+    elPromptTimerDisplay.textContent = `00:${String(p.duration).padStart(2, '0')}`;
+  } else {
+    elPromptTimerWrap.classList.add('hidden');
+  }
+
+  modalPrompt.classList.remove('hidden');
+}
+
+document.getElementById('btn-start-timer').addEventListener('click', () => {
+  if (!state?.pendingPrompt?.duration) return;
+  clearInterval(timerInterval);
+  let remaining = state.pendingPrompt.duration;
+  elPromptTimerDisplay.textContent = `00:${String(remaining).padStart(2, '0')}`;
+  timerInterval = setInterval(() => {
+    remaining--;
+    elPromptTimerDisplay.textContent = `00:${String(Math.max(0, remaining)).padStart(2, '0')}`;
+    if (remaining <= 0) {
+      clearInterval(timerInterval);
+      vibrate([40, 40, 80]);
+    }
+  }, 1000);
+});
+
+document.getElementById('btn-prompt-decline').addEventListener('click', () => {
+  if (elPromptPenaltyBox.classList.contains('hidden')) {
+    elPromptPenaltyBox.classList.remove('hidden');
+    return;
+  }
+  resolvePrompt(state, false);
+  render();
+});
+
+document.getElementById('btn-prompt-complete').addEventListener('click', () => {
+  resolvePrompt(state, true);
+  vibrate(20);
+  render();
+});
+
+// Boot
+renderSetup();

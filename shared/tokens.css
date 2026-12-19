@@ -1,0 +1,74 @@
+/* ==========================================================================
+   THE ALLUREVERSE — Shared Velvet & Gold Design Tokens
+   ========================================================================== */
+
+:root {
+  --bg-obsidian: #121013;
+  --bg-plum: #1e1520;
+  --bg-panel: rgba(28, 20, 31, 0.86);
+  --bg-card: linear-gradient(155deg, #241928 0%, #151018 100%);
+
+  --gold: #d4af37;
+  --gold-bright: #f0d06b;
+  --gold-soft: rgba(212, 175, 55, 0.35);
+  --gold-faint: rgba(212, 175, 55, 0.14);
+
+  --cream: #f4ece1;
+  --muted: #b3a49d;
+  --danger: #b8334a;
+  --emerald: #3d7a5e;
+
+  /* Intensity Tiers (shared with Allure Truth or Dare) */
+  --tier-allure: #c87d55;
+  --tier-erotic: #8e2438;
+  --tier-naughty: #6b3563;
+  --tier-penalty: #b8923a;
+
+  /* Card Type Accents */
+  --type-spark: #d9a760;
+  --type-muse: #d4af37;
+  --type-enchanted: #c96480;
+  --type-desire: #9e2a47;
+  --type-indulgence: #4d8a6d;
+  --type-temptation: #7a3e78;
+  --type-denied: #c43c3c;
+
+  /* Typography */
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Radii & Shadows */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shadow-gold: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--gold-soft);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  min-height: 100%;
+  background-color: var(--bg-obsidian);
+  color: var(--cream);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 18% 15%, rgba(122, 28, 46, 0.28), transparent 45%),
+    radial-gradient(circle at 82% 85%, rgba(74, 37, 69, 0.34), transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.05), transparent 60%),
+    linear-gradient(160deg, #121013 0%, #1b131d 55%, #110d12 100%);
+}
