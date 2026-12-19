@@ -79,6 +79,9 @@
         <button id="btn-start-game" type="button" class="btn btn-gold btn-lg">
           Begin the Evening
         </button>
+        <button id="btn-open-howto" type="button" class="btn btn-ghost btn-lg" style="margin-top: 10px;">
+          How to Play · The Etiquette
+        </button>
       </div>
     </section>
 
@@ -107,6 +110,7 @@
         <div class="deck-pill">
           <span>Deck: <strong id="deck-count">0</strong></span>
           <span>Goal: <strong id="goal-count">5</strong> Muses</span>
+          <button id="btn-ingame-howto" type="button" class="howto-pill-btn">? Rules</button>
         </div>
       </header>
 
@@ -237,6 +241,57 @@
       <div class="modal-actions">
         <button id="btn-prompt-decline" type="button" class="btn btn-ghost">Decline (Penalty)</button>
         <button id="btn-prompt-complete" type="button" class="btn btn-gold">Fulfilled</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: HOW TO PLAY · THE ETIQUETTE
+       ========================================== -->
+  <div id="modal-howto" class="modal-backdrop hidden">
+    <div class="modal-sheet howto-sheet">
+      <div class="brand-kicker">THE ETIQUETTE OF THE EVENING</div>
+      <h3 class="modal-title">How to Play Velvet &amp; Horn</h3>
+      <p class="howto-prelude">
+        "Seduction is a game of patience, timing, and knowing precisely when to say no."
+      </p>
+
+      <div class="howto-scroll">
+        <div class="howto-block">
+          <div class="section-label">I. The Objective</div>
+          <p>
+            Cultivate your <strong>Boudoir</strong>. Be the first to gather <strong>5 Muses</strong>
+            (in an intimate two-player match) or <strong>7 Muses</strong> (in a gathering of 3–6)
+            to claim the <strong>Grand Finale</strong> reward.
+          </p>
+        </div>
+
+        <div class="howto-block">
+          <div class="section-label">II. The Rhythm of a Turn</div>
+          <ul class="howto-list">
+            <li><strong>Draw</strong> — Lift one card from the velvet deck to begin.</li>
+            <li><strong>Indulge</strong> — Play one card from your hand, or draw an extra card to bide your time.</li>
+            <li><strong>Restrain</strong> — End with no more than 7 cards in hand (or 4 if bound by a <em>Silk Restraint</em>).</li>
+          </ul>
+        </div>
+
+        <div class="howto-block">
+          <div class="section-label">III. The Suite of Cards</div>
+          <ul class="howto-list">
+            <li><span class="dot-gold"></span><strong>Muses &amp; Enchanted Muses</strong> — Your path to victory. Enchanted Muses awaken real-world Truths &amp; Dares.</li>
+            <li><span class="dot-crimson"></span><strong>Desires</strong> — Swift, one-shot seductions to steal a Muse, banish a rival's card, or strip their hand.</li>
+            <li><span class="dot-emerald"></span><strong>Indulgences &amp; Temptations</strong> — Ongoing privileges for your Boudoir, or lingering curses for theirs.</li>
+            <li><span class="dot-ruby"></span><strong>Denied! &amp; Velvet Veto</strong> — Instant interrupts played out of turn to cancel any rival's move.</li>
+          </ul>
+        </div>
+
+        <div class="howto-consent">
+          <strong>The Golden Rule:</strong> Every physical dare or intimate truth is an invitation, never an obligation. Any prompt may be gracefully declined in favor of a playful penalty.
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 14px;">
+        <button id="btn-close-howto" type="button" class="btn btn-gold btn-lg">Enter the Boudoir</button>
       </div>
     </div>
   </div>

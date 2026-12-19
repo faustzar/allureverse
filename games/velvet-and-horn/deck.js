@@ -1,6 +1,6 @@
 /**
  * VELVET & HORN — Curated Hybrid Sensual Deck
- * Combines Unstable Unicorns strategic mechanics with real-world sensual Truths & Dares.
+ * Combines cutthroat tableau-building card strategy with real-world sensual Truths & Dares.
  * Compatible with Allureverse Spice Tiers (allure: 1, erotic: 2, naughty: 3).
  */
 

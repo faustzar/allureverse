@@ -10,7 +10,7 @@ allureverse/
 │   ├── tokens.css
 │   └── tiers.js
 └── games/
-    └── velvet-and-horn/      # Mobile-first sensual strategy card game (Unstable Unicorns-inspired)
+    └── velvet-and-horn/      # Mobile-first sensual strategy card game of Muses, Desires, and interrupts
         ├── index.html
         ├── styles.css
         ├── deck.js

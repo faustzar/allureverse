@@ -525,5 +525,19 @@ document.getElementById('btn-prompt-complete').addEventListener('click', () => {
   render();
 });
 
+// How to Play Modal
+const modalHowto = document.getElementById('modal-howto');
+document.getElementById('btn-open-howto')?.addEventListener('click', () => {
+  modalHowto.classList.remove('hidden');
+  vibrate(12);
+});
+document.getElementById('btn-ingame-howto')?.addEventListener('click', () => {
+  modalHowto.classList.remove('hidden');
+  vibrate(12);
+});
+document.getElementById('btn-close-howto')?.addEventListener('click', () => {
+  modalHowto.classList.add('hidden');
+});
+
 // Boot
 renderSetup();
