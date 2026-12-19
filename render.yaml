@@ -1,0 +1,5 @@
+services:
+  - type: web
+    name: allureverse
+    runtime: static
+    staticPublishPath: .
