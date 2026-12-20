@@ -1,0 +1,12 @@
+{
+  "name": "allureverse",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "The Allureverse — Luxury sensual mobile games with Pass-and-Play and Multi-Device Room Play.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

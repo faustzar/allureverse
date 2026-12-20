@@ -960,3 +960,76 @@
   line-height: 1.4;
   color: var(--cream);
 }
+
+/* Mode Tabs & Private Room Lobby */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.mode-tab {
+  background: rgba(18, 14, 21, 0.75);
+  border: 1px solid var(--gold-faint);
+  border-radius: 999px;
+  padding: 9px 12px;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mode-tab.active {
+  border-color: var(--gold);
+  background: rgba(212, 175, 55, 0.16);
+  color: var(--gold-bright);
+}
+
+.room-join-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.room-code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+#screen-lobby {
+  justify-content: center;
+  align-items: center;
+}
+
+.lobby-code {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  letter-spacing: 0.28em;
+  color: var(--gold-bright);
+  margin: 6px 0 8px;
+  text-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+}
+
+.lobby-players {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.lobby-player-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(18, 14, 21, 0.8);
+  border: 1px solid var(--gold-faint);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.88rem;
+}

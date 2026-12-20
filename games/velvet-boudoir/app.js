@@ -29,9 +29,19 @@ let selectedTargetPlayer = null;
 let selectedTargetMuse = null;
 let timerInterval = null;
 
+// Multi-Device Room Play State
+let isRoomMode = false;
+let ws = null;
+let myPlayerIndex = 0;
+let currentRoomCode = '';
+let denyDeadlineMs = null;
+let denyPassed = [];
+let denyCountdownInterval = null;
+
 // DOM Elements
 const screens = {
   setup: document.getElementById('screen-setup'),
+  lobby: document.getElementById('screen-lobby'),
   privacy: document.getElementById('screen-privacy'),
   game: document.getElementById('screen-game'),
   victory: document.getElementById('screen-victory'),
@@ -147,6 +157,12 @@ document.getElementById('btn-play-again').addEventListener('click', () => {
 
 btnActionPrimary.addEventListener('click', () => {
   if (!state) return;
+  if (isRoomMode) {
+    if (state.phase === 'draw') sendRoomAction({ kind: 'draw' });
+    else if (state.phase === 'action') sendRoomAction({ kind: 'skip' });
+    vibrate(15);
+    return;
+  }
   if (state.phase === 'draw') {
     performDrawPhase(state);
     vibrate(15);
@@ -169,8 +185,9 @@ function render() {
   modalPrompt.classList.add('hidden');
   document.getElementById('modal-ransom')?.classList.add('hidden');
   clearInterval(timerInterval);
+  clearInterval(denyCountdownInterval);
 
-  if (state.phase === 'privacy') {
+  if (!isRoomMode && state.phase === 'privacy') {
     elPrivacyName.textContent = state.players[state.currentPlayerIndex].name;
     showScreen('privacy');
     return;
@@ -185,8 +202,11 @@ function render() {
   }
 
   showScreen('game');
+  const meIndex = isRoomMode ? myPlayerIndex : state.currentPlayerIndex;
+  const me = state.players[meIndex];
   const current = state.players[state.currentPlayerIndex];
-  const viewing = state.players[viewingPlayerIndex];
+  const isMyTurn = !isRoomMode || state.currentPlayerIndex === myPlayerIndex;
+  const viewing = state.players[viewingPlayerIndex] || me;
 
   elDeckCount.textContent = state.deck.length;
   elGoalCount.textContent = state.targetMuses;
@@ -198,7 +218,7 @@ function render() {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = `opp-chip ${idx === viewingPlayerIndex ? 'viewing' : ''}`;
-    const isMe = idx === state.currentPlayerIndex;
+    const isMe = idx === meIndex;
     chip.innerHTML = `${isMe ? 'You' : p.name} <strong>${countMuses(p)}/${state.targetMuses}</strong>`;
     chip.addEventListener('click', () => {
       viewingPlayerIndex = idx;
@@ -213,7 +233,7 @@ function render() {
   const elStepAction = document.getElementById('step-action');
   const elStepEnd = document.getElementById('step-end');
 
-  elTurnPlayer.textContent = current.name;
+  elTurnPlayer.textContent = isMyTurn && isRoomMode ? `${current.name} (You)` : current.name;
   elTurnStrip.classList.remove('phase-draw', 'phase-action', 'phase-discard');
   btnActionPrimary.classList.remove('pulse');
   [elStepDraw, elStepAction, elStepEnd].forEach((s) => s.classList.remove('active', 'done'));
@@ -221,29 +241,41 @@ function render() {
   if (state.phase === 'draw') {
     elTurnStrip.classList.add('phase-draw');
     elStepDraw.classList.add('active');
-    elTurnHint.textContent = 'Draw from the velvet deck to begin your turn.';
-    btnActionPrimary.textContent = 'Draw Card';
-    btnActionPrimary.classList.remove('hidden');
-    btnActionPrimary.classList.add('pulse');
+    if (isMyTurn) {
+      elTurnHint.textContent = 'Draw from the velvet deck to begin your turn.';
+      btnActionPrimary.textContent = 'Draw Card';
+      btnActionPrimary.classList.remove('hidden');
+      btnActionPrimary.classList.add('pulse');
+    } else {
+      elTurnHint.textContent = `Waiting for ${current.name} to draw…`;
+      btnActionPrimary.classList.add('hidden');
+    }
   } else if (state.phase === 'action') {
     elTurnStrip.classList.add('phase-action');
     elStepDraw.classList.add('done');
     elStepAction.classList.add('active');
-    elTurnHint.textContent = 'Tap any card in your hand to play, or draw 1 extra.';
-    btnActionPrimary.textContent = 'Draw Instead';
-    btnActionPrimary.classList.remove('hidden');
+    if (isMyTurn) {
+      elTurnHint.textContent = 'Tap any card in your hand to play, or draw 1 extra.';
+      btnActionPrimary.textContent = 'Draw Instead';
+      btnActionPrimary.classList.remove('hidden');
+    } else {
+      elTurnHint.textContent = `${current.name} is choosing a card to play…`;
+      btnActionPrimary.classList.add('hidden');
+    }
   } else if (state.phase === 'discard') {
     const limit = getHandLimit(current);
     elTurnStrip.classList.add('phase-discard');
     elStepDraw.classList.add('done');
     elStepAction.classList.add('done');
     elStepEnd.classList.add('active');
-    elTurnHint.textContent = `Hand limit is ${limit} — tap a card below to discard.`;
+    elTurnHint.textContent = isMyTurn
+      ? `Hand limit is ${limit} — tap a card below to discard.`
+      : `${current.name} is discarding down to ${limit}…`;
     btnActionPrimary.classList.add('hidden');
   }
 
   // Boudoir view
-  const isViewingSelf = viewingPlayerIndex === state.currentPlayerIndex;
+  const isViewingSelf = viewingPlayerIndex === meIndex;
   elBoudoirTitle.textContent = isViewingSelf ? 'Your Boudoir' : `${viewing.name}'s Boudoir`;
   elBoudoirBadge.textContent = `${countMuses(viewing)} / ${state.targetMuses} Muses`;
   elBoudoirCards.innerHTML = '';
@@ -270,11 +302,11 @@ function render() {
     elBoudoirCards.appendChild(el);
   });
 
-  // Hand fan
-  const limit = getHandLimit(current);
-  elHandCount.textContent = `${current.hand.length} / ${limit}`;
+  // Hand fan (always shows local player's hand)
+  const limit = getHandLimit(me);
+  elHandCount.textContent = `${me.hand.length} / ${limit}`;
   elHandCards.innerHTML = '';
-  current.hand.forEach((card) => {
+  me.hand.forEach((card) => {
     const typeInfo = CARD_TYPES[card.type];
     const el = document.createElement('div');
     el.className = `hand-card card-velvet type-${card.type}`;
@@ -290,12 +322,16 @@ function render() {
       <div class="hand-card-desc">${card.effectText}</div>
     `;
     el.addEventListener('click', () => {
-      if (state.phase === 'discard') {
-        discardFromHand(state, state.currentPlayerIndex, card.uid);
+      if (isMyTurn && state.phase === 'discard') {
+        if (isRoomMode) {
+          sendRoomAction({ kind: 'discard', cardUid: card.uid });
+        } else {
+          discardFromHand(state, meIndex, card.uid);
+          render();
+        }
         vibrate(15);
-        render();
       } else {
-        openInspector(card, state.phase === 'action');
+        openInspector(card, isMyTurn && state.phase === 'action');
       }
     });
     elHandCards.appendChild(el);
@@ -462,6 +498,17 @@ document.getElementById('btn-inspect-close').addEventListener('click', () => {
 
 btnInspectPlay.addEventListener('click', () => {
   if (!inspectedCard) return;
+  if (isRoomMode) {
+    sendRoomAction({
+      kind: 'play',
+      cardUid: inspectedCard.uid,
+      targetPlayerIndex: selectedTargetPlayer,
+      targetCardUid: selectedTargetMuse,
+    });
+    modalInspect.classList.add('hidden');
+    vibrate(25);
+    return;
+  }
   beginPlayCard(
     state,
     state.currentPlayerIndex,
@@ -474,7 +521,7 @@ btnInspectPlay.addEventListener('click', () => {
 });
 
 // ==========================================
-// DENIED! INTERRUPT MODAL (SECRET-SAFE)
+// DENIED! INTERRUPT MODAL (PASS & PLAY + LIVE ROOM)
 // ==========================================
 let denyPickingPlayer = false;
 let denyFeedback = '';
@@ -483,16 +530,68 @@ function renderDenyModal() {
   const pending = state.pendingPlay;
   const actor = state.players[pending.playerIndex];
   const stackLen = pending.deniedStack.length;
+  const btnResolve = document.getElementById('btn-deny-resolve');
 
   elDenyHeadline.textContent = `${actor.name} plays ${pending.card.name}`;
+  elDenyOptions.innerHTML = '';
+
+  if (isRoomMode) {
+    const me = state.players[myPlayerIndex];
+    const isEligible = stackLen > 0 || myPlayerIndex !== pending.playerIndex;
+    const hasDeny = me.hand.some((c) => c.type === 'denied');
+    const alreadyPassed = denyPassed.includes(myPlayerIndex);
+
+    const updateCountdown = () => {
+      const secs = Math.max(0, Math.ceil(((denyDeadlineMs || Date.now()) - Date.now()) / 1000));
+      elDenyStatus.textContent =
+        stackLen === 0
+          ? `Interrupt window closes in ${secs}s…`
+          : stackLen % 2 === 1
+            ? `Currently DENIED (${stackLen}x) — ${secs}s to override!`
+            : `Override active (${stackLen}x) — ${secs}s to cancel!`;
+    };
+    updateCountdown();
+    denyCountdownInterval = setInterval(updateCountdown, 250);
+
+    if (isEligible && !alreadyPassed) {
+      if (hasDeny) {
+        const btnDeny = document.createElement('button');
+        btnDeny.type = 'button';
+        btnDeny.className = 'btn btn-ghost btn-lg';
+        btnDeny.style.borderColor = 'rgba(218, 86, 86, 0.85)';
+        btnDeny.style.color = '#f5a3a3';
+        btnDeny.textContent = 'Play Denied!';
+        btnDeny.addEventListener('click', () => {
+          sendRoomAction({ kind: 'deny' });
+          vibrate([20, 30, 20]);
+        });
+        elDenyOptions.appendChild(btnDeny);
+      }
+      btnResolve.textContent = 'Allow (Pass)';
+      btnResolve.classList.remove('hidden');
+    } else {
+      const waitMsg = document.createElement('div');
+      waitMsg.className = 'muted-text';
+      waitMsg.style.textAlign = 'center';
+      waitMsg.textContent = 'Waiting for the rest of the table…';
+      elDenyOptions.appendChild(waitMsg);
+      btnResolve.classList.add('hidden');
+    }
+
+    modalDeny.classList.remove('hidden');
+    return;
+  }
+
+  // Pass & Play secret-safe flow
+  btnResolve.textContent = 'No One Denies — Resolve';
+  btnResolve.classList.remove('hidden');
+
   elDenyStatus.textContent =
     stackLen === 0
       ? 'Pause a moment. Does anyone at the table wish to interrupt?'
       : stackLen % 2 === 1
         ? `Currently DENIED (${stackLen}x). Anyone may chain another Denied! to override.`
         : `Override active (${stackLen}x). Anyone may chain Denied! to cancel again.`;
-
-  elDenyOptions.innerHTML = '';
 
   if (denyFeedback) {
     const note = document.createElement('div');
@@ -525,7 +624,6 @@ function renderDenyModal() {
     elDenyOptions.appendChild(prompt);
 
     state.players.forEach((p, idx) => {
-      // On initial play (stackLen === 0), only opponents can deny; on chains, anyone can!
       if (stackLen === 0 && idx === pending.playerIndex) return;
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -554,6 +652,11 @@ function renderDenyModal() {
 }
 
 document.getElementById('btn-deny-resolve').addEventListener('click', () => {
+  if (isRoomMode) {
+    sendRoomAction({ kind: 'pass_deny' });
+    vibrate(12);
+    return;
+  }
   denyPickingPlayer = false;
   denyFeedback = '';
   resolvePendingPlay(state);
@@ -602,11 +705,20 @@ document.getElementById('btn-prompt-decline').addEventListener('click', () => {
     elPromptPenaltyBox.classList.remove('hidden');
     return;
   }
+  if (isRoomMode) {
+    sendRoomAction({ kind: 'prompt', completed: false });
+    return;
+  }
   resolvePrompt(state, false);
   render();
 });
 
 document.getElementById('btn-prompt-complete').addEventListener('click', () => {
+  if (isRoomMode) {
+    sendRoomAction({ kind: 'prompt', completed: true });
+    vibrate(20);
+    return;
+  }
   resolvePrompt(state, true);
   vibrate(20);
   render();
@@ -632,24 +744,191 @@ document.getElementById('btn-close-howto')?.addEventListener('click', () => {
 function renderRansomModal() {
   const r = state.pendingRansom;
   if (!r) return;
-  document.getElementById('ransom-headline').textContent = `${r.targetName}, Choose Your Fate`;
+  const isTarget = !isRoomMode || myPlayerIndex === r.targetIndex;
+  document.getElementById('ransom-headline').textContent = isTarget
+    ? `${r.targetName}, Choose Your Fate`
+    : `Waiting for ${r.targetName}…`;
   document.getElementById('ransom-subtext').textContent =
-    `${r.thiefName} played ${r.cardName} and demands ${r.targetMuseName} from your Boudoir.`;
+    `${r.thiefName} played ${r.cardName} and demands ${r.targetMuseName} from ${r.targetName}'s Boudoir.`;
   document.getElementById('ransom-penalty-text').textContent = r.penaltyText;
+  document.getElementById('btn-ransom-pay').classList.toggle('hidden', !isTarget);
+  document.getElementById('btn-ransom-surrender').classList.toggle('hidden', !isTarget);
   document.getElementById('modal-ransom').classList.remove('hidden');
 }
 
 document.getElementById('btn-ransom-pay')?.addEventListener('click', () => {
+  if (isRoomMode) {
+    sendRoomAction({ kind: 'ransom', choice: 'penalty' });
+    vibrate(25);
+    return;
+  }
   resolveRansom(state, 'penalty');
   vibrate(25);
   render();
 });
 
 document.getElementById('btn-ransom-surrender')?.addEventListener('click', () => {
+  if (isRoomMode) {
+    sendRoomAction({ kind: 'ransom', choice: 'surrender' });
+    vibrate([20, 30, 20]);
+    return;
+  }
   resolveRansom(state, 'surrender');
   vibrate([20, 30, 20]);
   render();
 });
+
+// ==========================================
+// MULTI-DEVICE ROOM PLAY (WEBSOCKET CLIENT)
+// ==========================================
+const tabPassPlay = document.getElementById('tab-passplay');
+const tabRoom = document.getElementById('tab-room');
+const setupPassPlay = document.getElementById('setup-passplay');
+const setupRoom = document.getElementById('setup-room');
+const btnStartGame = document.getElementById('btn-start-game');
+const btnCreateRoom = document.getElementById('btn-create-room');
+const elRoomError = document.getElementById('room-error');
+
+function switchSetupMode(mode) {
+  const room = mode === 'room';
+  tabPassPlay.classList.toggle('active', !room);
+  tabRoom.classList.toggle('active', room);
+  setupPassPlay.classList.toggle('hidden', room);
+  setupRoom.classList.toggle('hidden', !room);
+  btnStartGame.classList.toggle('hidden', room);
+  btnCreateRoom.classList.toggle('hidden', !room);
+}
+
+tabPassPlay?.addEventListener('click', () => switchSetupMode('passplay'));
+tabRoom?.addEventListener('click', () => switchSetupMode('room'));
+
+function showRoomError(msg) {
+  if (!elRoomError) return;
+  elRoomError.textContent = msg;
+  elRoomError.classList.remove('hidden');
+}
+
+function connectWebSocket(onOpenPayload) {
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify(onOpenPayload));
+    return;
+  }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+
+  ws.addEventListener('open', () => {
+    ws.send(JSON.stringify(onOpenPayload));
+  });
+
+  ws.addEventListener('message', (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === 'error') {
+      showRoomError(msg.message);
+      return;
+    }
+    if (msg.type === 'lobby_state') {
+      isRoomMode = true;
+      currentRoomCode = msg.roomCode;
+      myPlayerIndex = msg.myPlayerIndex;
+      sessionStorage.setItem('vb_room', JSON.stringify({ roomCode: msg.roomCode, playerToken: msg.playerToken }));
+      renderLobby(msg);
+      return;
+    }
+    if (msg.type === 'game_state') {
+      isRoomMode = true;
+      currentRoomCode = msg.roomCode;
+      myPlayerIndex = msg.myPlayerIndex;
+      denyDeadlineMs = msg.denyDeadlineMs;
+      denyPassed = msg.denyPassed || [];
+      state = msg.state;
+      if (viewingPlayerIndex >= state.players.length) viewingPlayerIndex = myPlayerIndex;
+      render();
+    }
+  });
+
+  ws.addEventListener('error', () => {
+    showRoomError('Could not connect to Room Server. Make sure the server is running.');
+  });
+}
+
+function sendRoomAction(action) {
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify({ type: 'game_action', action }));
+  }
+}
+
+function renderLobby(lobby) {
+  document.getElementById('lobby-room-code').textContent = lobby.roomCode;
+  const elPlayers = document.getElementById('lobby-players');
+  elPlayers.innerHTML = '';
+  lobby.players.forEach((p) => {
+    const row = document.createElement('div');
+    row.className = 'lobby-player-row';
+    row.innerHTML = `
+      <span>${p.name} ${p.index === lobby.myPlayerIndex ? '(You)' : ''}</span>
+      <span class="muted-text">${p.isHost ? 'Host' : 'Guest'}</span>
+    `;
+    elPlayers.appendChild(row);
+  });
+
+  const btnLobbyStart = document.getElementById('btn-lobby-start');
+  const elLobbyStatus = document.getElementById('lobby-status');
+  if (lobby.isHost) {
+    btnLobbyStart.classList.toggle('hidden', lobby.players.length < 2);
+    elLobbyStatus.textContent =
+      lobby.players.length < 2
+        ? 'Waiting for at least 1 guest to join…'
+        : `${lobby.players.length} players seated. Ready when you are.`;
+  } else {
+    btnLobbyStart.classList.add('hidden');
+    elLobbyStatus.textContent = 'Waiting for the Host to begin the evening…';
+  }
+  showScreen('lobby');
+}
+
+btnCreateRoom?.addEventListener('click', () => {
+  const name = document.getElementById('room-player-name').value.trim() || 'Host';
+  elRoomError?.classList.add('hidden');
+  connectWebSocket({ type: 'create_room', name, maxSpice: selectedSpice });
+});
+
+document.getElementById('btn-join-room')?.addEventListener('click', () => {
+  const name = document.getElementById('room-player-name').value.trim() || 'Guest';
+  const roomCode = document.getElementById('room-code-input').value.trim().toUpperCase();
+  if (roomCode.length < 4) {
+    showRoomError('Please enter a 4-letter room code.');
+    return;
+  }
+  elRoomError?.classList.add('hidden');
+  connectWebSocket({ type: 'join_room', roomCode, name });
+});
+
+document.getElementById('btn-lobby-start')?.addEventListener('click', () => {
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify({ type: 'start_game', roomCode: currentRoomCode }));
+  }
+});
+
+document.getElementById('btn-copy-invite')?.addEventListener('click', async () => {
+  const url = `${location.origin}${location.pathname}?room=${currentRoomCode}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    const btn = document.getElementById('btn-copy-invite');
+    btn.textContent = 'Invite Link Copied!';
+    setTimeout(() => (btn.textContent = 'Copy Invite Link'), 2000);
+  } catch {
+    prompt('Share this invite link:', url);
+  }
+});
+
+// Auto-open Private Room tab if ?room=CODE is in the URL
+const urlParams = new URLSearchParams(location.search);
+const inviteCode = urlParams.get('room');
+if (inviteCode) {
+  switchSetupMode('room');
+  const codeInput = document.getElementById('room-code-input');
+  if (codeInput) codeInput.value = inviteCode.toUpperCase().slice(0, 4);
+}
 
 // Boot
 renderSetup();

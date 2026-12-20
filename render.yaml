@@ -1,5 +1,6 @@
 services:
   - type: web
     name: allureverse
-    runtime: static
-    staticPublishPath: .
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start

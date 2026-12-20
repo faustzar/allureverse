@@ -62,13 +62,37 @@
       </header>
 
       <div class="panel setup-panel">
-        <div class="form-group">
-          <label class="section-label">Players (2–6 · Pass &amp; Play)</label>
-          <div id="player-inputs" class="player-inputs"></div>
-          <div class="player-controls">
-            <button id="btn-add-player" type="button" class="btn btn-ghost btn-sm">+ Add Player</button>
-            <button id="btn-remove-player" type="button" class="btn btn-ghost btn-sm">− Remove</button>
+        <div class="mode-tabs">
+          <button id="tab-passplay" type="button" class="mode-tab active">Pass &amp; Play</button>
+          <button id="tab-room" type="button" class="mode-tab">Private Room</button>
+        </div>
+
+        <!-- Pass & Play Setup -->
+        <div id="setup-passplay">
+          <div class="form-group">
+            <label class="section-label">Players (2–6 · 1 Phone)</label>
+            <div id="player-inputs" class="player-inputs"></div>
+            <div class="player-controls">
+              <button id="btn-add-player" type="button" class="btn btn-ghost btn-sm">+ Add Player</button>
+              <button id="btn-remove-player" type="button" class="btn btn-ghost btn-sm">− Remove</button>
+            </div>
           </div>
+        </div>
+
+        <!-- Private Room Setup -->
+        <div id="setup-room" class="hidden">
+          <div class="form-group">
+            <label class="section-label">Your Name</label>
+            <input id="room-player-name" type="text" class="player-input" placeholder="e.g., Alex" style="margin-top:8px;" />
+          </div>
+          <div class="form-group">
+            <label class="section-label">Join Existing Room (Optional)</label>
+            <div class="room-join-row">
+              <input id="room-code-input" type="text" maxlength="4" class="player-input room-code-input" placeholder="CODE" />
+              <button id="btn-join-room" type="button" class="btn btn-ghost">Join</button>
+            </div>
+          </div>
+          <div id="room-error" class="muted-text hidden" style="color:#f29bb0; margin-bottom:10px;"></div>
         </div>
 
         <div class="form-group">
@@ -79,8 +103,31 @@
         <button id="btn-start-game" type="button" class="btn btn-gold btn-lg">
           Begin the Evening
         </button>
+        <button id="btn-create-room" type="button" class="btn btn-gold btn-lg hidden">
+          Create Private Room
+        </button>
         <button id="btn-open-howto" type="button" class="btn btn-ghost btn-lg" style="margin-top: 10px;">
           How to Play · The Etiquette
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         SCREEN 1B: PRIVATE ROOM LOBBY
+         ========================================== -->
+    <section id="screen-lobby" class="screen">
+      <div class="privacy-card">
+        <div class="brand-kicker">PRIVATE BOUDOIR ROOM</div>
+        <div id="lobby-room-code" class="lobby-code">SILK</div>
+        <p class="privacy-note" style="margin-bottom:14px;">Share this code or invite link so guests can join on their own phones.</p>
+        <button id="btn-copy-invite" type="button" class="btn btn-ghost btn-sm" style="margin-bottom:18px;">
+          Copy Invite Link
+        </button>
+        <div class="section-label" style="text-align:left; margin-bottom:8px;">Seated Players</div>
+        <div id="lobby-players" class="lobby-players"></div>
+        <div id="lobby-status" class="muted-text" style="margin: 14px 0;">Waiting for guests…</div>
+        <button id="btn-lobby-start" type="button" class="btn btn-gold btn-lg hidden">
+          Begin the Evening
         </button>
       </div>
     </section>
