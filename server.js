@@ -59,6 +59,11 @@ const server = http.createServer((req, res) => {
       res.end('Not Found');
       return;
     }
+    if (stat.isDirectory() && !urlPath.endsWith('/')) {
+      res.writeHead(301, { Location: `${urlPath}/` });
+      res.end();
+      return;
+    }
     const targetFile = stat.isDirectory() ? path.join(safePath, 'index.html') : safePath;
     const ext = path.extname(targetFile);
     res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });

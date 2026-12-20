@@ -10,13 +10,9 @@ allureverse/
 │   ├── tokens.css
 │   └── tiers.js
 └── games/
-    └── velvet-boudoir/      # Mobile-first sensual strategy card game of Muses, Desires, and interrupts
-        ├── index.html
-        ├── styles.css
-        ├── deck.js
-        ├── engine.js
-        ├── app.js
-        └── manifest.json
+    ├── velvet-boudoir/      # Mobile-first sensual strategy card game of Muses, Desires, and interrupts
+    ├── velvet-gold/         # Velvet & Gold — Intimate card & dice game
+    └── skaam-play/          # skaam. play. — Intimate card & dice game
 ```
 
 ## Running Locally
