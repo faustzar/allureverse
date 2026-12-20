@@ -252,12 +252,22 @@ function handleAction(room, playerIndex, action) {
 wss.on('connection', (ws) => {
   let boundRoom = null;
   let boundToken = null;
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
 
   ws.on('message', (raw) => {
     let msg;
     try {
       msg = JSON.parse(raw.toString());
     } catch {
+      return;
+    }
+
+    if (msg.type === 'ping') {
+      ws.isAlive = true;
+      sendJson(ws, { type: 'pong' });
       return;
     }
 
@@ -350,6 +360,18 @@ wss.on('connection', (ws) => {
     }
   });
 });
+
+// Keep WebSocket connections alive through Render's idle timeout
+setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      return;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  });
+}, 25 * 1000);
 
 // Periodic cleanup of inactive rooms
 setInterval(() => {

@@ -808,20 +808,94 @@ function showRoomError(msg) {
   elRoomError.classList.remove('hidden');
 }
 
+let myPlayerToken = null;
+let wsHeartbeatTimer = null;
+let wsReconnectTimer = null;
+let wsReconnectAttempts = 0;
+
+function stopWsHeartbeat() {
+  if (wsHeartbeatTimer) {
+    clearInterval(wsHeartbeatTimer);
+    wsHeartbeatTimer = null;
+  }
+}
+
+function startWsHeartbeat() {
+  stopWsHeartbeat();
+  wsHeartbeatTimer = setInterval(() => {
+    if (ws && ws.readyState === 1) {
+      ws.send(JSON.stringify({ type: 'ping' }));
+    }
+  }, 25000);
+}
+
+function scheduleReconnect() {
+  if (!isRoomMode || !currentRoomCode || !myPlayerToken) return;
+  if (wsReconnectTimer) return;
+  const delay = Math.min(1000 * Math.max(1, wsReconnectAttempts + 1), 5000);
+  wsReconnectAttempts += 1;
+  wsReconnectTimer = setTimeout(() => {
+    wsReconnectTimer = null;
+    if (!isRoomMode || !currentRoomCode || !myPlayerToken) return;
+    if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+    connectWebSocket({
+      type: 'join_room',
+      roomCode: currentRoomCode,
+      playerToken: myPlayerToken,
+    });
+  }, delay);
+}
+
+function ensureRoomConnection() {
+  if (!isRoomMode || !currentRoomCode || !myPlayerToken) return;
+  if (!ws || ws.readyState === 2 || ws.readyState === 3) {
+    connectWebSocket({
+      type: 'join_room',
+      roomCode: currentRoomCode,
+      playerToken: myPlayerToken,
+    });
+  } else if (ws.readyState === 1) {
+    ws.send(JSON.stringify({ type: 'ping' }));
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    ensureRoomConnection();
+  }
+});
+
+window.addEventListener('online', () => {
+  ensureRoomConnection();
+});
+
 function connectWebSocket(onOpenPayload) {
   if (ws && ws.readyState === 1) {
     ws.send(JSON.stringify(onOpenPayload));
     return;
   }
+  if (ws && ws.readyState === 0) {
+    try {
+      ws.close();
+    } catch {
+      // ignore
+    }
+  }
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  const socket = new WebSocket(`${proto}//${location.host}/ws`);
+  ws = socket;
 
-  ws.addEventListener('open', () => {
-    ws.send(JSON.stringify(onOpenPayload));
+  socket.addEventListener('open', () => {
+    if (ws !== socket) return;
+    wsReconnectAttempts = 0;
+    startWsHeartbeat();
+    socket.send(JSON.stringify(onOpenPayload));
   });
 
-  ws.addEventListener('message', (ev) => {
+  socket.addEventListener('message', (ev) => {
+    if (ws !== socket) return;
     const msg = JSON.parse(ev.data);
+    if (msg.type === 'pong') return;
     if (msg.type === 'error') {
       showRoomError(msg.message);
       return;
@@ -830,6 +904,7 @@ function connectWebSocket(onOpenPayload) {
       isRoomMode = true;
       currentRoomCode = msg.roomCode;
       myPlayerIndex = msg.myPlayerIndex;
+      myPlayerToken = msg.playerToken;
       sessionStorage.setItem('vb_room', JSON.stringify({ roomCode: msg.roomCode, playerToken: msg.playerToken }));
       renderLobby(msg);
       return;
@@ -838,6 +913,7 @@ function connectWebSocket(onOpenPayload) {
       isRoomMode = true;
       currentRoomCode = msg.roomCode;
       myPlayerIndex = msg.myPlayerIndex;
+      myPlayerToken = msg.playerToken;
       denyDeadlineMs = msg.denyDeadlineMs;
       denyPassed = msg.denyPassed || [];
       state = msg.state;
@@ -846,8 +922,17 @@ function connectWebSocket(onOpenPayload) {
     }
   });
 
-  ws.addEventListener('error', () => {
-    showRoomError('Could not connect to Room Server. Make sure the server is running.');
+  socket.addEventListener('close', () => {
+    if (ws !== socket) return;
+    stopWsHeartbeat();
+    scheduleReconnect();
+  });
+
+  socket.addEventListener('error', () => {
+    if (ws !== socket) return;
+    if (!isRoomMode) {
+      showRoomError('Could not connect to Room Server. Make sure the server is running.');
+    }
   });
 }
 
